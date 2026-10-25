@@ -75,24 +75,6 @@ export async function activate(context: vscode.ExtensionContext) {
         });
     };
 
-    async function askSwitchToBundledCli(message: string): Promise<void> {
-        const result = await vscode.window.showErrorMessage(
-            message, "Use bundled arduino-cli", "View settings");
-        switch (result) {
-            case "Use bundled arduino-cli": {
-                    Logger.traceUserData("switched-to-bundled-arduino-cli");
-                    await vscodeSettings.setUseArduinoCli(true);
-                    await vscodeSettings.setArduinoPath(undefined);
-                    await vscodeSettings.setCommandPath(undefined);
-                    await vscode.commands.executeCommand("workbench.action.reloadWindow");
-                    break;
-                }
-            case "View settings":
-                await vscode.commands.executeCommand("workbench.action.openGlobalSettings");
-                break;
-        }
-    }
-
     if (!vscodeSettings.useArduinoCli) {
         // This notification is intentionally a little bit annoying (popping on
         // workspace open with no permanent dismissal) because we want to move
@@ -104,7 +86,6 @@ export async function activate(context: vscode.ExtensionContext) {
         // value of false. A future will make this breaking change with
         // appropriate messaging.
         Logger.traceUserData("using-legacy-arduino-ide");
-        void askSwitchToBundledCli(constants.messages.REMOVE_ARDUINO_IDE_SUPPORT + " " + constants.messages.SWITCH_TO_BUNDLED_CLI);
     }
 
     const registerArduinoCommand = (command: string, commandBody: (...args: any[]) => any, getUserData?: () => any): number => {
@@ -125,14 +106,12 @@ export async function activate(context: vscode.ExtensionContext) {
             // Ask the user to switch to the bundled Arduino CLI if we can't resolve the specified path.
             if (!usingBundledArduinoCli && !useArduinoCli && (!arduinoPath || !validateArduinoPath(arduinoPath, useArduinoCli))) {
                 Logger.traceError("InvalidArduinoPath", new Error(constants.messages.INVALID_ARDUINO_PATH));
-                await askSwitchToBundledCli(constants.messages.INVALID_ARDUINO_PATH + " " + constants.messages.SWITCH_TO_BUNDLED_CLI);
             } else if (!commandPath || !util.fileExistsSync(commandPath)) {
                 const error = new Error(constants.messages.INVALID_COMMAND_PATH + commandPath);
                 if (usingBundledArduinoCli) {
                     Logger.notifyUserError("InvalidCommandPath", error);
                 } else {
                     Logger.traceError("InvalidCommandPath", error);
-                    await askSwitchToBundledCli(error.message + " " + constants.messages.SWITCH_TO_BUNDLED_CLI);
                 }
             } else {
                 await commandExecution(command, commandBody, args, getUserData);
@@ -337,7 +316,7 @@ export async function activate(context: vscode.ExtensionContext) {
             if (!SerialMonitor.getInstance().initialized) {
                 SerialMonitor.getInstance().initialize(context);
             }
-            vscode.commands.executeCommand("setContext", "vscode-arduino:showExampleExplorer", true);
+            vscode.commands.executeCommand("setContext", "vscode-arduino-community:showExampleExplorer", true);
         })();
     }
     vscode.window.onDidChangeActiveTextEditor(async () => {
@@ -352,7 +331,7 @@ export async function activate(context: vscode.ExtensionContext) {
             if (!SerialMonitor.getInstance().initialized) {
                 SerialMonitor.getInstance().initialize(context);
             }
-            vscode.commands.executeCommand("setContext", "vscode-arduino:showExampleExplorer", true);
+            vscode.commands.executeCommand("setContext", "vscode-arduino-community:showExampleExplorer", true);
         }
     });
 
@@ -410,7 +389,7 @@ export async function activate(context: vscode.ExtensionContext) {
             panel.webview.html = await arduinoManagerProvider.provideTextDocumentContent(BOARD_CONFIG_URI);
         });
         registerArduinoCommand("arduino.showExamples", async (forceRefresh: boolean = false) => {
-            vscode.commands.executeCommand("setContext", "vscode-arduino:showExampleExplorer", true);
+            vscode.commands.executeCommand("setContext", "vscode-arduino-community:showExampleExplorer", true);
             if (forceRefresh) {
                 vscode.commands.executeCommand("arduino.reloadExample");
             }
